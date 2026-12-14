@@ -188,22 +188,24 @@ def check_file(incoming_filename: str, full_filesize: int, machine_log_name: str
         - a FITS file that is not full size
         - a temporary rsync file, e.g., .20261104_190146_kcor.fts.ebcQf2
     """
-    try:
-        incoming_filesize = os.path.getsize(incoming_filename)
-    except Exception as e:
-        incoming_filesize = 0
-        logger.error(f"problem finding filesize of {incoming_filename}")
-
     filename, extension = os.path.splitext(incoming_filename)
 
     basename = os.path.basename(incoming_filename)
     is_temporary = basename[0] == "."
     is_machine_log = basename == machine_log_name
     is_fits = extension.lower() in FITS_EXTENSIONS
+
+    try:
+        incoming_filesize = os.path.getsize(incoming_filename)
+    except Exception as e:
+        incoming_filesize = 0
+        if not is_temporary:
+            logger.error(f"problem finding filesize of {basename}")
+
     is_ok = (not is_temporary) or (is_fits and (incoming_filesize == full_filesize))
 
     s = {True: "YES", False: "NO"}
-    logger.info(
+    logger.debug(
         f"file size: {incoming_filesize}, machine log: {s[is_machine_log]}, FITS: {s[is_fits]}, OK: {s[is_ok]}"
     )
 
